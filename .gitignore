@@ -1,0 +1,6 @@
+node_modules/
+dist/
+
+# personal financial inputs — never commit real numbers
+public/retirement_inputs.json
+retirement_inputs.md
