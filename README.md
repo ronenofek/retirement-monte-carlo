@@ -1,5 +1,7 @@
 # Retirement Monte Carlo
 
+**How to use it, what each field means, and disclaimers:** see [GUIDE.md](GUIDE.md).
+
 ## הרצה מקומית (VS Code / טרמינל)
 
 1. פתחו את התיקייה הזו ב-VS Code (`File → Open Folder`).
