@@ -15,7 +15,7 @@
 5. הטרמינל יציג כתובת מקומית (בדרך כלל `http://localhost:5173`) — פתחו אותה בדפדפן.
 6. כל שינוי שתשמרו בקובץ `src/MonteCarloRetirement.jsx` יתעדכן אוטומטית בדפדפן.
 
-דורש Node.js מותקן במחשב (גרסה 18 ומעלה). אם אין לכם — הורידו מ-https://nodejs.org
+דורש Node.js מותקן במחשב (גרסה 20.19 ומעלה). אם אין לכם — הורידו מ-https://nodejs.org
 
 ## Running locally (VS Code / terminal)
 
@@ -32,7 +32,7 @@
 5. The terminal will show a local address (usually `http://localhost:5173`) — open it in your browser.
 6. Any edit you save in `src/MonteCarloRetirement.jsx` will hot-reload in the browser automatically.
 
-Requires Node.js installed (v18+). If you don't have it: https://nodejs.org
+Requires Node.js installed (v20.19 or newer). If you don't have it: https://nodejs.org
 
 ## Build for production
 ```
