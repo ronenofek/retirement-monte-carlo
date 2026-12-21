@@ -63,15 +63,28 @@ function runSimulation(p) {
       if (age >= p.ssYouAge) guaranteed += p.ssYou * cumInfl;
       if (partnerAgeNow >= p.ssPartnerAge) guaranteed += p.ssPartner * cumInfl;
       if (phase !== "Working") guaranteed += p.otherIncome * cumInfl;
+      if (phase !== "Working" && age >= p.pensionIncomeAge) guaranteed += p.pensionIncome * cumInfl;
 
       const netWithdrawal = phase === "Working" ? 0 : Math.max(spend - guaranteed, 0);
+
+      // TODO(taxes, simplified): grosses up each withdrawal by a single blended effective tax
+      // rate, redrawn randomly every year (like returns/inflation) rather than assumed fixed —
+      // taxMean/taxStd represent both "what's my real blended rate" uncertainty and "what state
+      // or country will I actually be living in" uncertainty. This is still a simplification:
+      // no account-type buckets (Traditional/Roth/taxable all get the same rate), no real tax
+      // brackets, and no RMD logic forcing withdrawals at the required age. See
+      // retirement_inputs.md for how to calibrate taxMean/taxStd for your situation.
+      const taxRate = netWithdrawal > 0
+        ? Math.min(0.6, Math.max(0, randNormal(p.taxMean, p.taxStd)))
+        : 0;
+      const grossWithdrawal = netWithdrawal > 0 ? netWithdrawal / (1 - taxRate) : 0;
 
       const retMean = phase === "Working" ? p.retPreMean : p.retPostMean;
       const retStd = phase === "Working" ? p.retPreStd : p.retPostStd;
       const ret = randNormal(retMean, retStd);
       const growth = phase === "Working" ? (balance + contrib / 2) * ret : Math.max(balance, 0) * ret;
 
-      balance = balance + contrib + growth - netWithdrawal;
+      balance = balance + contrib + growth - grossWithdrawal;
       if (balance <= 0) {
         balance = 0;
         if (phase !== "Working") failed = true;
@@ -125,16 +138,18 @@ function runSimulation(p) {
 }
 
 const DEFAULTS = {
-  yourAge: 58, yourRetireAge: 58, yourLifeExp: 95,
+  yourAge: 60, yourRetireAge: 62, yourLifeExp: 95,
   partnerAge: 55, partnerRetireAge: 65, partnerLifeExp: 95,
   startingBalance: 600000,
   yourContrib: 24000, partnerContrib: 12000, salaryGrowth: 0.03,
   retPreMean: 0.06, retPreStd: 0.12,
   retPostMean: 0.045, retPostStd: 0.08,
   inflMean: 0.03, inflStd: 0.01,
+  taxMean: 0.18, taxStd: 0.06,
   ssYou: 30000, ssYouAge: 67,
   ssPartner: 24000, ssPartnerAge: 67,
   otherIncome: 0,
+  pensionIncome: 0, pensionIncomeAge: 67,
   medicareAge: 65,
   bridgeSpend: 95000, medicareSpend: 80000,
   trials: 2000,
@@ -423,12 +438,29 @@ export default function MonteCarloRetirement() {
           font-size: 11px;
           color: var(--muted);
         }
+        .caveat-banner {
+          background: rgba(242,153,74,0.1);
+          border: 1px solid rgba(242,153,74,0.35);
+          border-radius: 8px;
+          padding: 10px 14px;
+          font-size: 12px;
+          color: var(--text);
+          margin-bottom: 16px;
+          line-height: 1.5;
+        }
+        .caveat-banner b { color: var(--amber); }
       `}</style>
 
       <div className="mc-header">
         <h1 className="mc-title">Retirement Monte Carlo</h1>
         <div className="mc-sub">
           {p.trials.toLocaleString()} simulated futures · random annual returns instead of one fixed average · plan horizon age {result.planHorizon}
+        </div>
+        <div className="caveat-banner">
+          <b>Taxes are simplified.</b> Withdrawals are grossed up by a single blended effective tax rate, redrawn randomly each year
+          (see "Taxes on withdrawals" — the uncertainty band is meant to cover both "what's my real rate" and "what state/country will
+          I be living in"). It still doesn't distinguish Traditional/Roth/taxable account types, doesn't use real tax brackets, and has
+          no RMD logic forcing withdrawals at the required age — treat results as directional, not exact. See <code>retirement_inputs.md</code>.
         </div>
       </div>
 
@@ -460,12 +492,19 @@ export default function MonteCarloRetirement() {
             <Field label="Inflation volatility" value={p.inflStd} onChange={set("inflStd")} min={0} max={0.04} step={0.0025} suffix="%" />
           </Section>
 
+          <Section title="Taxes on withdrawals">
+            <Field label="Effective tax rate (avg)" value={p.taxMean} onChange={set("taxMean")} min={0} max={0.40} step={0.01} suffix="%" />
+            <Field label="Tax rate uncertainty (std dev)" value={p.taxStd} onChange={set("taxStd")} min={0} max={0.20} step={0.01} suffix="%" />
+          </Section>
+
           <Section title="Retirement Income">
             <Field label="Social Security — you" value={p.ssYou} onChange={set("ssYou")} type="number" step={1000} mono />
             <Field label="SS start age — you" value={p.ssYouAge} onChange={set("ssYouAge")} min={62} max={70} step={1} />
             <Field label="Social Security — partner" value={p.ssPartner} onChange={set("ssPartner")} type="number" step={1000} mono />
             <Field label="SS start age — partner" value={p.ssPartnerAge} onChange={set("ssPartnerAge")} min={62} max={70} step={1} />
             <Field label="Other income (annual)" value={p.otherIncome} onChange={set("otherIncome")} type="number" step={1000} mono />
+            <Field label="Pension income (annual)" value={p.pensionIncome} onChange={set("pensionIncome")} type="number" step={1000} mono />
+            <Field label="Pension start age" value={p.pensionIncomeAge} onChange={set("pensionIncomeAge")} min={60} max={75} step={1} />
           </Section>
 
           <Section title="Spending">

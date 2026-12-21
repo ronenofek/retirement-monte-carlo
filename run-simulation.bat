@@ -4,6 +4,14 @@ set PORT=5173
 set URL=http://localhost:%PORT%
 cd /d "%~dp0"
 
+echo Installing/checking dependencies...
+call npm install
+if errorlevel 1 (
+    echo npm install failed. Fix the error above and re-run this script.
+    pause
+    goto end
+)
+
 echo Clearing port %PORT%...
 for /f "tokens=5" %%p in ('netstat -aon ^| findstr ":%PORT% " ^| findstr LISTENING') do (
     echo   killing PID %%p

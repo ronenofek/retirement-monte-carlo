@@ -4,3 +4,6 @@ dist/
 # personal financial inputs — never commit real numbers
 public/retirement_inputs.json
 retirement_inputs.md
+
+# local Claude settings (machine-specific paths)
+.claude/settings.local.json
